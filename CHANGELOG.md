@@ -19,6 +19,13 @@
 - Nothing is hidden behind a long-press or a tappable title any more: *Hidden apps*, the *System* theme,
   turning a side swipe on or off, *Plain wallpaper* and *App list alignment* are ordinary rows.
 
+### Fixed
+- The **music widget** shows only while something plays: it stays 45 seconds after a pause (to tap play
+  again), then leaves, instead of staying for as long as the app keeps a paused session.
+- The **screen time score** always fits: on the Screen time page the dots size themselves to the inner
+  ring for one, two or three digits (100 used to run past the ring and get cut), and on Home they shrink
+  when the row is short of room.
+
 ## 1.1.0 (2026-10-27)
 ### Added
 - **Space organiser**: written notes with images, screenshots (manual or automatic, on-device text

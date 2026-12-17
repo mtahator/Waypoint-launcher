@@ -11,6 +11,7 @@ import app.olauncher.R
 import app.olauncher.core.ui.PageBuilder
 import app.olauncher.core.ui.WpPageFragment
 import app.olauncher.core.ui.chooseOne
+import app.olauncher.features.appearance.domain.DotMatrixFont
 import app.olauncher.features.appearance.ui.DotMatrixView
 import app.olauncher.features.screentime.domain.ScreenScore
 import app.olauncher.features.widgets.ui.DotBars
@@ -100,9 +101,12 @@ class ScreenTimeFragment : WpPageFragment() {
         val rings = ScreenRings(ctx, big = true).apply { setInk(ink); set(s.budget, s.focus, s.mindful) }
         box.addView(rings, FrameLayout.LayoutParams(d(210), d(210)))
         val mid = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
-        val score = DotMatrixView(ctx).apply { text = s.score.toString(); cellPx = 6f * resources.displayMetrics.density; fill = 0.84f; color = ink }
+        val label = caption(getString(R.string.wp_st_score), ink)
+        val score = DotMatrixView(ctx).apply { fill = 0.84f; color = ink; shrinkToFit = true }
+        heroLabelPx = label.textSize * 1.3f
+        setHeroScore(score, s.score)
         mid.addView(score, LinearLayout.LayoutParams(-2, -2))
-        mid.addView(caption(getString(R.string.wp_st_score), ink), LinearLayout.LayoutParams(-2, -2).apply { topMargin = d(10) })
+        mid.addView(label, LinearLayout.LayoutParams(-2, -2).apply { topMargin = d(10) })
         box.addView(mid, FrameLayout.LayoutParams(d(210), d(210)))
         col.addView(box, LinearLayout.LayoutParams(d(210), d(210)))
         // one column per ring, outer to inner: what it measures, where it stands, a check once it's closed
@@ -124,6 +128,35 @@ class ScreenTimeFragment : WpPageFragment() {
         col.addView(legend, LinearLayout.LayoutParams(-1, -2))
         heroRings = rings; heroScore = score
         return col
+    }
+
+    private var heroLabelPx = 0f
+
+    /**
+     * The score in the middle of the rings, as big as fits: the dots and the caption under them stay inside
+     * the innermost ring whether the score has one, two or three digits (and at any font size).
+     */
+    private fun setHeroScore(view: DotMatrixView, score: Int) {
+        val text = score.toString()
+        view.text = text
+        view.cellPx = heroCell(DotMatrixFont.width(text), heroLabelPx)
+    }
+
+    private fun heroCell(cols: Int, labelPx: Float): Float {
+        val density = resources.displayMetrics.density
+        // ScreenRings(big): ring gap = size / 9.5, dot = gap * 0.17; the inner ring's centre line is 2 gaps in
+        val size = d(210).toFloat()
+        val gap = size / 9.5f; val dot = gap * 0.17f
+        val room = (size / 2 - dot - 2 * gap - dot * 1.35f - 6 * density).coerceAtLeast(10f) // radius free inside it
+        val gapPx = d(10).toFloat()
+        var cell = 6f * density
+        // the score's box plus the caption must fit in that circle: (w/2)² + (h/2)² <= room²
+        while (cell > 1.5f * density) {
+            val w = maxOf(cols * cell, 0f); val h = DotMatrixFont.ROWS * cell + gapPx + labelPx
+            if ((w / 2) * (w / 2) + (h / 2) * (h / 2) <= room * room) break
+            cell -= 0.1f * density
+        }
+        return cell
     }
 
     /** Minutes in each hour as dot columns, 0–24. */
@@ -168,7 +201,7 @@ class ScreenTimeFragment : WpPageFragment() {
             val s = container.screenTime.today(force = true) ?: return@launch
             summary = s
             heroRings?.set(s.budget, s.focus, s.mindful)
-            heroScore?.text = s.score.toString()
+            heroScore?.let { setHeroScore(it, s.score) }
         }
     }
 

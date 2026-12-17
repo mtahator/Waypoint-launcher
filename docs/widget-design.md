@@ -8,8 +8,8 @@ Every Home widget is built from this standard. The code mirrors it in
 - Home has **one** widget stack under the clock. Swipe sideways through its **pages** (round and round);
   a row of dots under the stack shows where you are.
 - A page holds **one widget** (full width) or **two widgets** (two squares side by side). The user picks per page.
-- Music joins as the first page by itself while an app has a media session (playing or paused) and leaves
-  when the session ends.
+- Music joins as the first page by itself while something is playing. After a pause it stays 45 seconds,
+  so play can be tapped again, then leaves; coming back to Home with nothing playing, it isn't there.
 - Pinch the stack (two fingers together) to hide it for a while: a short line stays in its place; tap
   the line to bring the widgets back. Remembered, and nothing is refreshed while hidden. The corner
   swipe can do the same (Gestures → Show / hide widgets).
@@ -90,7 +90,7 @@ Titles are one line (two in a square when that is all there is), then ellipsis.
   (dot bars for temperature and rain) · 3 · Week (range bars) · 4 · Details (humidity, wind, UV, sunrise,
   sunset as dot meters).
 - **Capture**: big red record button, Write and To-do chips, recent captures scrolling.
-- **Music**: the cover, frosted, fills the card; title, artist, live progress, controls. Kept while paused.
+- **Music**: the cover, frosted, fills the card; title, artist, live progress, controls. Kept 45 seconds after a pause.
 - **App widgets**: shown inside the same glass with their real size.
 
 ## 8. Cost

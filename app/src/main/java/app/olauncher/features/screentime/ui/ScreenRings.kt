@@ -54,7 +54,7 @@ class ScreenRings(context: Context, private val big: Boolean = false) : InkView(
 class ScreenTimeBadge(context: Context, ink: Int) : LinearLayout(context) {
     private val d = resources.displayMetrics.density
     private val rings = ScreenRings(context).apply { setInk(ink) }
-    private val score = DotMatrixView(context).apply { cellPx = 2.7f * d; fill = 0.84f; color = ink }
+    private val score = DotMatrixView(context).apply { cellPx = 2.7f * d; fill = 0.84f; color = ink; shrinkToFit = true }
     private val time = TextView(context).apply {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f); typeface = android.graphics.Typeface.MONOSPACE; letterSpacing = 0.14f
         maxLines = 1; ellipsize = TextUtils.TruncateAt.END; includeFontPadding = false

@@ -85,7 +85,7 @@ object WidgetStack {
         return pages.map { p -> WidgetPage(p.items.filter { seen.add(it.key) }) }.filter { it.items.isNotEmpty() }
     }
 
-    /** While music has a session (playing or paused) it is the first page, unless the user placed it. */
+    /** While music plays (and briefly after a pause, see HomeWidgets) it is the first page, unless the user placed it. */
     fun withMusic(pages: List<WidgetPage>, active: Boolean): List<WidgetPage> {
         val music = WidgetItem.Own(WidgetItem.Kind.MUSIC)
         if (!active) return pages.map { p -> WidgetPage(p.items.filter { it != music }) }.filter { it.items.isNotEmpty() }

@@ -31,12 +31,26 @@ class DotMatrixView(context: Context, private val isClock: Boolean = false) : Vi
     var cellPx: Float = 10f * resources.displayMetrics.density
         set(value) {
             field = value
+            drawCell = value
             requestLayout()
             invalidate()
         }
 
     /** Dot diameter as a fraction of the cell (Nothing's dots nearly touch). */
     var fill: Float = 0.82f
+
+    /**
+     * Shrink the dots when the text doesn't fit the room the parent gives, instead of being cut off.
+     * [cellPx] is then the largest size; the drawn size is never bigger.
+     */
+    var shrinkToFit: Boolean = false
+        set(value) {
+            field = value
+            requestLayout()
+        }
+
+    /** The cell actually drawn: [cellPx], or smaller with [shrinkToFit]. */
+    private var drawCell: Float = cellPx
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private var receiver: BroadcastReceiver? = null
@@ -54,12 +68,23 @@ class DotMatrixView(context: Context, private val isClock: Boolean = false) : Vi
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val w = (DotMatrixFont.width(text) * cellPx).toInt() + paddingLeft + paddingRight
-        val h = (DotMatrixFont.ROWS * cellPx).toInt() + paddingTop + paddingBottom
+        var cell = cellPx
+        if (shrinkToFit) {
+            val cols = DotMatrixFont.width(text)
+            if (cols > 0 && MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED)
+                cell = minOf(cell, (MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight).toFloat() / cols)
+            if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED)
+                cell = minOf(cell, (MeasureSpec.getSize(heightMeasureSpec) - paddingTop - paddingBottom).toFloat() / DotMatrixFont.ROWS)
+            cell = cell.coerceAtLeast(1f)
+        }
+        if (cell != drawCell) { drawCell = cell; invalidate() }
+        val w = Math.ceil((DotMatrixFont.width(text) * cell).toDouble()).toInt() + paddingLeft + paddingRight
+        val h = Math.ceil((DotMatrixFont.ROWS * cell).toDouble()).toInt() + paddingTop + paddingBottom
         setMeasuredDimension(resolveSize(w, widthMeasureSpec), resolveSize(h, heightMeasureSpec))
     }
 
     override fun onDraw(canvas: Canvas) {
+        val cellPx = drawCell
         val r = cellPx * fill / 2f
         var x0 = paddingLeft.toFloat()
         val y0 = paddingTop.toFloat()

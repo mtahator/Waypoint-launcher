@@ -92,12 +92,25 @@ class HomeWidgets(
         // nothing is read while the widgets are hidden
         loop = fragment.viewLifecycleOwner.lifecycleScope.launch { while (true) { if (!wp.prefs.widgetsHidden) refresh(); delay(60_000) } }
         music = fragment.viewLifecycleOwner.lifecycleScope.launch {
+            var hideLater: Job? = null
+            var first = true
             NowPlaying.track.collect { t ->
-                // a paused session keeps its page; it goes when the app ends the session
-                val now = t != null
-                val started = t?.playing == true && !wasPlaying
-                wasPlaying = t?.playing == true
-                if (now != playing) { playing = now; rebuild() }
+                // the music page is there only while something plays. After a pause it stays a little while,
+                // so play can be tapped again; coming back to Home with nothing playing, it's already gone.
+                val now = t?.playing == true
+                val started = now && !wasPlaying
+                wasPlaying = now
+                if (now) {
+                    hideLater?.cancel(); hideLater = null
+                    if (!playing) { playing = true; rebuild() }
+                } else if (playing) {
+                    if (first) { playing = false; rebuild() }
+                    else if (hideLater?.isActive != true) hideLater = launch {
+                        delay(PAUSED_GRACE_MS)
+                        if (NowPlaying.track.value?.playing != true) { playing = false; rebuild() }
+                    }
+                }
+                first = false
                 if (started) stack.showFirst()
                 last = last.copy(track = t); stack.update(last)
             }
@@ -204,6 +217,8 @@ class HomeWidgets(
     override fun fixCalendars() = openSettings()
 
     companion object {
+        /** How long the music page stays after a pause, so play can be tapped again. */
+        private const val PAUSED_GRACE_MS = 45_000L
         fun label(ctx: android.content.Context, item: WidgetItem): String = when (item) {
             is WidgetItem.App -> item.label
             is WidgetItem.Own -> ctx.getString(when (item.kind) {
