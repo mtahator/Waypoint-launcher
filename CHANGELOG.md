@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+### Changed
+- **Settings reorganised** so every option has one home and a visible row. The main page is a short hub
+  grouped by what it changes: *Home screen*, *Look and feel*, *App list*, *Wayfinder and tools*, *Privacy
+  and about*. Theme mode, text size, bold font, status bar and wallpaper moved into **Appearance**; side
+  swipes and double tap to lock moved into **Gestures**. The two "Appearance" and two "Gestures" sections
+  are gone, as is the duplicate alignment setting.
+- Nothing is hidden behind a long-press or a tappable title any more: *Hidden apps*, the *System* theme,
+  turning a side swipe on or off, *Plain wallpaper* and *App list alignment* are ordinary rows.
+
 ## 1.1.0 (2026-10-27)
 ### Added
 - **Space organiser**: written notes with images, screenshots (manual or automatic, on-device text

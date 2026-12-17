@@ -1,6 +1,6 @@
 # Glass theme
 
-Opt-in (Settings → Waypoint → Appearance → Glass). A monochrome, dot-matrix look in the spirit of Nothing OS.
+Opt-in (Settings → Appearance → Glass). A monochrome, dot-matrix look in the spirit of Nothing OS.
 
 | Element | Look |
 |---|---|

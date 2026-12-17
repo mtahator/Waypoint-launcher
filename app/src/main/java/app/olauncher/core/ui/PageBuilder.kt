@@ -116,6 +116,10 @@ class PageBuilder(private val container: LinearLayout) {
         return row
     }
 
+    /** A row that opens another page: the chevron tells it apart from rows that change a value in place. */
+    fun link(title: CharSequence, subtitle: CharSequence? = null, onClick: () -> Unit): Row =
+        row(title, "\u203A", subtitle) { onClick() }
+
     /** On/Off row; the value text mirrors upstream's settings style. */
     fun toggle(title: CharSequence, checked: Boolean, subtitle: CharSequence? = null, onChange: (Boolean) -> Unit): Row {
         var state = checked

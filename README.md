@@ -18,8 +18,8 @@ choose Waypoint.
 ### نصب (فارسی)
 ۱. فایل [apk/Waypoint.apk](apk/Waypoint.apk) را روی گوشی دانلود و باز کنید و اجازهٔ نصب از این منبع را بدهید.
 ۲. دکمهٔ Home را بزنید و **Waypoint** را به‌عنوان لانچر پیش‌فرض انتخاب کنید.
-۳. برای تنظیمات، روی صفحهٔ اصلی انگشت را نگه دارید. بخش **Waypoint** شامل ساعت جهانی، ژست‌ها، ظاهر (تم شیشه‌ای)، اعلان‌ها و دفتر تراکنش، خروجی CSV و حریم خصوصی است.
-۴. **تم شیشه‌ای (الهام از Nothing):** تنظیمات ← Waypoint ← Appearance ← Glass. کل والپیپر پشت همهٔ صفحه‌ها بلور می‌شود، ساعت با فونت نقطه‌ای، متن‌های مونو و یک نقطهٔ قرمز. بلور واقعی نیاز به اندروید ۱۲ به بالا دارد.
+۳. برای تنظیمات، روی صفحهٔ اصلی انگشت را نگه دارید. تنظیمات بر اساس موضوع گروه‌بندی شده: **Home screen** (تعداد اپ‌ها، تاریخ و ساعت، ساعت جهانی، ویجت‌ها)، **Look and feel** (ظاهر و ژست‌ها)، **App list** (اپ‌های مخفی، کیبورد)، **Wayfinder and tools** و **Privacy and about**.
+۴. **تم شیشه‌ای (الهام از Nothing):** تنظیمات ← Appearance ← Glass. کل والپیپر پشت همهٔ صفحه‌ها بلور می‌شود، ساعت با فونت نقطه‌ای، متن‌های مونو و یک نقطهٔ قرمز. بلور واقعی نیاز به اندروید ۱۲ به بالا دارد.
 ۵. **چیدمان صفحهٔ اصلی:** اپ‌ها به‌طور پیش‌فرض سمت راست هستند. در Appearance با اسلایدر **Apps position** ارتفاع بخش اپ‌ها را از بالا تا پایین تنظیم کنید؛ جای آن ثابت می‌ماند.
 ۶. **ساعت جهانی:** وقتی بیش از یک شهر اضافه کنید، روی ساعت زیر تاریخ به چپ و راست بکشید تا بین شهرها جابه‌جا شوید.
 ۷. **پرسیدن (؟):** در جستجوی لیست اپ‌ها `؟` بزنید تا کادر بزرگ سؤال باز شود. در تنظیمات ← Assistant & chats انتخاب کنید سؤال به **اپ Gemini** برود یا به **API خودتان** (آدرس، مدل و کلید API؛ OpenAI، Gemini API، Claude، OpenRouter، Groq یا Ollama). در حالت API، گفتگو در اپ **Wayfinder** (در لیست اپ‌ها و دکمهٔ Wayfinder در گوشهٔ صفحهٔ اصلی) ذخیره می‌شود و می‌توانید ادامه‌اش بدهید.
@@ -40,9 +40,9 @@ no database, registers no receivers and schedules no work.
 
 | Feature | Where |
 |---|---|
-| **Glass theme** (Nothing-inspired): the whole wallpaper blurred behind every screen, dot-matrix clock, monospaced captions, one red accent, hairline glass cards and search capsule | Settings → Waypoint → Appearance |
-| **World clock slider**: cities under the date; swipe sideways between them (page dots), DST-correct `+1 day` offsets, full panel, offline city search | Settings → Waypoint → World clock |
-| **Corner swipe** (opt-in): from just below the top corner, swipe down/inward (default: toggle monochrome). A pull from the very top edge always opens notifications | Settings → Waypoint → Gestures |
+| **Glass theme** (Nothing-inspired): the whole wallpaper blurred behind every screen, dot-matrix clock, monospaced captions, one red accent, hairline glass cards and search capsule | Settings → Appearance |
+| **World clock slider**: cities under the date; swipe sideways between them (page dots), DST-correct `+1 day` offsets, full panel, offline city search | Settings → World clock |
+| **Corner swipe** (opt-in): from just below the top corner, swipe down/inward (default: toggle monochrome). A pull from the very top edge always opens notifications | Settings → Gestures |
 | **Ask** with `?` in the drawer search: a large multi-line composer. Questions go to the **Gemini app**, or to **your own API** (OpenAI-compatible or Anthropic: OpenAI, Gemini API, Claude, OpenRouter, Groq, Ollama…) | App drawer search; Settings → Assistant & chats |
 | **Wayfinder** app (in your app list, and a Wayfinder button on Home): chats with your API (streamed, saved, continue/rename/delete, Markdown, images, *About you*, **web search with cited sources** like Perplexity) and **Space** voice notes (record → on-device transcription → optional AI title + summary; like Essential Space) | App list → Wayfinder; Home corner |
 | **Quick answers** (Spotlight-style): `12×3+4`, `sin(30°)`, `ln 2`, `5!`, `15% of 80`, units with powers and compounds (`2 m3 to l`, `1 m² to sq ft`, `100 km/h to mph`, `1 kWh to MJ`), `time in tokyo`, currencies (`1$ to £`, `100 usd in toman`). Start with `=` for calculator mode. Tap or Enter copies | App drawer search |

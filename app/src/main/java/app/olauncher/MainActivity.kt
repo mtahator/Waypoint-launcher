@@ -273,7 +273,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 Constants.Dialog.HIDDEN -> {
-                    showMessage(R.string.hidden_apps, R.string.hidden_apps_message, R.string.okay) {
+                    showMessage(R.string.hidden_apps, R.string.wp_hidden_apps_message, R.string.okay) {
                     }
                 }
 

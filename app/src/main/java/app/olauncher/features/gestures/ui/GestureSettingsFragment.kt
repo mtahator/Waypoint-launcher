@@ -1,6 +1,25 @@
 package app.olauncher.features.gestures.ui
 
 import android.annotation.SuppressLint
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.view.View
+import androidx.core.os.bundleOf
+import androidx.lifecycle.ViewModelProvider
+import app.olauncher.MainViewModel
+import app.olauncher.core.ui.ExternalFlow
+import app.olauncher.core.ui.openPage
+import app.olauncher.data.Constants
+import app.olauncher.data.Prefs
+import app.olauncher.helper.createDialog
+import app.olauncher.helper.isAccessServiceEnabled
+import app.olauncher.helper.openUrl
+import app.olauncher.listener.DeviceAdmin
 import android.os.SystemClock
 import android.view.Gravity
 import android.view.MotionEvent
@@ -22,8 +41,98 @@ class GestureSettingsFragment : WpPageFragment() {
     override val pageTitle = R.string.wp_gestures
     override val pageSubtitle = R.string.wp_gestures_subtitle
 
+    private val viewModel by lazy { ViewModelProvider(requireActivity())[MainViewModel::class.java] }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        // an app picked for a side swipe is saved by the view model
+        viewModel.updateSwipeApps.observe(viewLifecycleOwner) { rebuild() }
+    }
+
+    // back from the system's accessibility screen: show whether double tap is on now
+    override fun onResume() {
+        super.onResume()
+        rebuild()
+    }
+
+    // ---- side swipes
+
+    private fun pickSwipeApp(flag: Int) {
+        viewModel.getAppList(true)
+        openPage(R.id.appListFragment, bundleOf(Constants.Key.FLAG to flag))
+    }
+
+    // ---- double tap to lock (accessibility service on Android 9+, device admin before)
+
+    private fun lockOn(upstream: Prefs) =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) upstream.lockModeOn && isAccessServiceEnabled(requireContext())
+        else upstream.lockModeOn
+
+    private fun toggleLock() {
+        val ctx = requireContext()
+        val upstream = Prefs(ctx)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            if (!upstream.lockModeOn && !isAccessServiceEnabled(ctx)) return askAccessibility()
+            upstream.lockModeOn = !upstream.lockModeOn
+        } else {
+            val manager = ctx.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+            val admin = ComponentName(ctx, DeviceAdmin::class.java)
+            if (manager.isAdminActive(admin)) {
+                runCatching { manager.removeActiveAdmin(admin) }
+                upstream.lockModeOn = false
+            } else {
+                val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+                    .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)
+                    .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, getString(R.string.admin_permission_message))
+                requireActivity().startActivityForResult(intent, Constants.REQUEST_CODE_ENABLE_ADMIN)
+            }
+        }
+        rebuild()
+    }
+
+    /** Prominent disclosure before sending the user to accessibility settings. */
+    private fun askAccessibility() {
+        requireContext().createDialog(
+            title = R.string.double_tap_to_lock_screen,
+            action = R.string.enable,
+            message = R.string.accessibility_disclosure,
+            neutral = R.string.not_working,
+            onNeutral = { requireContext().openUrl(Constants.URL_DOUBLE_TAP) },
+            onAction = { openAccessibilitySettings() },
+        ).showRespectingStatusBar()
+    }
+
+    private fun openAccessibilitySettings() =
+        ExternalFlow.start(this, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+
     override fun build(page: PageBuilder) {
         val prefs = container.prefs
+        val upstream = Prefs(requireContext())
+        page.card {
+            header(getString(R.string.wp_side_swipes))
+            toggle(getString(R.string.wp_swipe_left), upstream.swipeLeftEnabled) {
+                upstream.swipeLeftEnabled = it
+                rebuild()
+            }
+            if (upstream.swipeLeftEnabled) {
+                row(getString(R.string.swipe_left_app), upstream.appNameSwipeLeft) { pickSwipeApp(Constants.FLAG_SET_SWIPE_LEFT_APP) }
+            }
+            toggle(getString(R.string.wp_swipe_right), upstream.swipeRightEnabled) {
+                upstream.swipeRightEnabled = it
+                rebuild()
+            }
+            if (upstream.swipeRightEnabled) {
+                row(getString(R.string.swipe_right_app), upstream.appNameSwipeRight) { pickSwipeApp(Constants.FLAG_SET_SWIPE_RIGHT_APP) }
+            }
+            note(getString(R.string.wp_side_swipes_note))
+        }
+        page.card {
+            header(getString(R.string.wp_taps))
+            row(getString(R.string.double_tap_to_lock_screen), onOff(lockOn(upstream)), getString(R.string.wp_double_tap_hint)) { toggleLock() }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                row(getString(R.string.wp_open_accessibility_settings)) { openAccessibilitySettings() }
+            }
+        }
         page.card {
             header(getString(R.string.wp_corner_swipe))
             toggle(getString(R.string.wp_enabled), prefs.cornerSwipeEnabled) { prefs.cornerSwipeEnabled = it }
@@ -43,10 +152,6 @@ class GestureSettingsFragment : WpPageFragment() {
         page.card {
             header(getString(R.string.wp_try_it))
             add(tryArea())
-        }
-        page.card {
-            header(getString(R.string.wp_side_swipes))
-            note(getString(R.string.wp_side_swipes_hint))
         }
     }
 
@@ -115,7 +220,7 @@ class GestureSettingsFragment : WpPageFragment() {
         var downAt = 0L
         var owned = false
         area.setOnTouchListener { v, e ->
-            val isRtl = v.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL
+            val isRtl = v.layoutDirection == View.LAYOUT_DIRECTION_RTL
             val zone = recognizer.zone(v.width, prefs.cornerSwipeCorner, isRtl, SafeInsets())
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {

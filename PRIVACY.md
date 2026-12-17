@@ -26,5 +26,5 @@
   never stored or logged.
 - The ledger is excluded from Android backup and device-to-device transfer.
 - **Export** happens only when you tap *Save* or *Share*. You choose the destination.
-- You can delete the ledger at any time in *Settings → Waypoint → Privacy & data*,
+- You can delete the ledger at any time in *Settings → Privacy & data*,
   and revoke notification access in Android settings.

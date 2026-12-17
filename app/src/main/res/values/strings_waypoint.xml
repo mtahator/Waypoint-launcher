@@ -127,7 +127,6 @@
     <string name="wp_show_on_home">Show on Home</string>
     <string name="wp_show_on_home_hint">Under the date; swipe sideways between cities</string>
     <string name="wp_side_swipes">Left and right swipes</string>
-    <string name="wp_side_swipes_hint">Swipe left / right to open an app is configured in Settings → Gestures (upstream feature, unchanged).</string>
     <string name="wp_source_apps">Source apps</string>
     <string name="wp_status">Status</string>
     <string name="wp_status_connected">Active</string>
@@ -152,7 +151,6 @@
     <string name="wp_try_it_recognized">Recognized ✓</string>
     <string name="wp_unknown_zone">%1$s (unknown zone)</string>
     <string name="wp_unknown_zone_remove">Unknown zone. This time zone no longer exists on this device; you can remove it.</string>
-    <string name="wp_waypoint_section">Features</string>
     <string name="wp_world_clock">World clock</string>
     <string name="wp_ask_gemini">Ask Gemini</string>
     <string name="wp_ask_model">Ask %1$s</string>
@@ -704,4 +702,39 @@
     <string name="wp_widget_capture">Space capture</string>
     <string name="wp_widget_capture_write">✎ Write</string>
     <string name="wp_widget_capture_hint">Tap the mic to record a voice note</string>
+
+    <!-- Settings hub: every option has one home and a visible row -->
+    <string name="wp_settings">Settings</string>
+    <string name="wp_not_default_hint">Waypoint isn\'t your Home app yet</string>
+    <string name="wp_world_clock_entry_hint">Other cities under the date</string>
+    <string name="wp_widgets_entry_hint">The stack of cards on Home: calendar, weather, music, goals…</string>
+    <string name="wp_screen_time_entry_hint">Today\'s use on Home. Needs usage access.</string>
+    <string name="wp_look_and_feel">Look and feel</string>
+    <string name="wp_appearance_entry_hint">Theme, text size, layout, wallpaper, Glass, monochrome</string>
+    <string name="wp_gestures_entry_hint">Side swipes, double tap to lock, corner swipe</string>
+    <string name="wp_app_list">App list</string>
+    <string name="wp_hidden_apps_entry_hint">Hold an app in the app list to hide it</string>
+    <string name="wp_hidden_apps_message">Find your hidden apps in Settings → App list → Hidden apps.</string>
+    <string name="wp_auto_keyboard_hint">Open the keyboard as soon as the app list opens</string>
+    <string name="wp_wayfinder_and_tools">Wayfinder and tools</string>
+    <string name="wp_assistant_entry_hint">Chat provider and key, web search, memory, Space</string>
+    <string name="wp_privacy_and_about">Privacy and about</string>
+    <string name="wp_privacy_entry_hint">What is stored on this phone, and deleting it</string>
+    <string name="wp_privacy_policy">Privacy policy</string>
+    <string name="wp_app_info">App info</string>
+    <string name="wp_source_code">Source code on GitHub</string>
+    <string name="wp_text">Text</string>
+    <string name="wp_app_list_alignment">App list alignment</string>
+    <string name="wp_status_bar_hint">Show the clock, battery and notification icons at the top</string>
+    <string name="wp_daily_wallpaper_hint">A new picture every day, matching light or dark</string>
+    <string name="wp_daily_wallpaper_open">Open today\'s picture</string>
+    <string name="wp_plain_wallpaper">Plain wallpaper</string>
+    <string name="wp_plain_wallpaper_hint">Black in dark, white in light</string>
+    <string name="wp_plain_wallpaper_message">This replaces your current wallpaper on Home and the lock screen, and turns off the daily wallpaper.</string>
+    <string name="wp_swipe_left">Swipe left opens an app</string>
+    <string name="wp_swipe_right">Swipe right opens an app</string>
+    <string name="wp_side_swipes_note">Swipe up opens the app list and swipe down opens notifications; those two are fixed.</string>
+    <string name="wp_taps">Taps</string>
+    <string name="wp_double_tap_hint">Double tap an empty part of Home to lock the phone. Uses Waypoint\'s accessibility service for the lock action only.</string>
+    <string name="wp_open_accessibility_settings">Accessibility settings</string>
 </resources>
