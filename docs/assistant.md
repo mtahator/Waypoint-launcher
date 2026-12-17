@@ -100,6 +100,32 @@ Wayfinder. Long-press: start recording a voice note.
 - Conversations live in `chats.db` on the phone, excluded from cloud backup and device transfer.
   *Privacy & data → Delete all chats* removes them.
 
+## Phone actions
+With tools on (*Settings → Wayfinder → Tools*) and a model that supports tool calls, Wayfinder can act on
+the phone when asked ("open Spotify", "timer for 10 minutes", "wake me at 6:45 on weekdays", "take me to
+King's Cross by train", "turn on the flashlight", "open Bluetooth settings", "text 0712 345 678 that I'm
+running late", "email sara@example.com the notes").
+
+| Action | Tool | How it runs |
+|---|---|---|
+| Open an app | `open_app` | Matched by name among installed apps; launched |
+| Timer / alarm | `set_timer`, `set_alarm` | Set in the clock app without opening it (`AlarmClock`, skip UI) |
+| Directions | `navigate_to` | Google Maps directions link (maps app, or a browser) |
+| Settings page | `open_phone_settings` | The page, or the Android 10+ panel for Wi-Fi, internet, NFC, volume |
+| Flashlight | `flashlight` | Switched directly (`CameraManager.setTorchMode`, no permission) |
+| Call | `call_number` | **Dialer with the number filled in**; the user presses Call |
+| Text / email | `write_text_message`, `write_email` | **Draft** in the messaging / email app; the user presses Send |
+
+- Every action leaves a card with a button under the answer, so it can be done (again) with one tap.
+- *Do simple phone actions right away* (on by default): apps, Settings pages, timers, alarms and
+  directions run as soon as the answer finishes, **only while that chat is on screen**. Calls, texts and
+  emails never run by themselves.
+- No new permissions: everything goes through ordinary intents (`SET_ALARM` was already declared).
+- Calls and texts need a number: contacts aren't read yet, so the model uses a number from memory or asks.
+- Requests that look like actions skip the web-search step, like places and weather do.
+- Code: `PhoneActions` (pure: tool specs, validation, app matching, tested in `PhoneActionsTest`),
+  `PhoneActionLauncher` (intents), the `Panel.Action` card in `ChatFragment`.
+
 ## For later (agent)
 The pieces are separated so the chat can grow into an agent: `ChatProtocol` (pure request/response and
 SSE handling, tested), `ChatClient` (HTTP streaming), `ChatEngine` (runs turns in the app scope and

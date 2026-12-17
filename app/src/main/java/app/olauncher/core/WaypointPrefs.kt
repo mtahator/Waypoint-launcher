@@ -189,6 +189,11 @@ class WaypointPrefs(private val context: Context) {
         get() = prefs.getBoolean(TOOLS_ENABLED, true)
         set(value) = prefs.edit { putBoolean(TOOLS_ENABLED, value) }
 
+    /** Simple phone actions (open an app, timers, alarms, directions, a Settings page) run without a tap. */
+    var phoneActionsAuto: Boolean
+        get() = prefs.getBoolean(PHONE_ACTIONS_AUTO, true)
+        set(value) = prefs.edit { putBoolean(PHONE_ACTIONS_AUTO, value) }
+
     /** "url|model" of a provider that rejected tool calls; tools are skipped for it until the setting changes. */
     var toolsUnsupported: String
         get() = prefs.getString(TOOLS_UNSUPPORTED, null) ?: ""
@@ -321,6 +326,7 @@ class WaypointPrefs(private val context: Context) {
         const val SPACE_CLEANUP = "WP_SPACE_CLEANUP"
         const val LEARN_FROM_CHATS = "WP_LEARN_FROM_CHATS"
         const val TOOLS_ENABLED = "WP_TOOLS_ENABLED"
+        const val PHONE_ACTIONS_AUTO = "WP_PHONE_ACTIONS_AUTO"
         const val WIDGETS_ON_HOME = "WP_WIDGETS_ON_HOME"
         const val WIDGET_STACK = "WP_WIDGET_STACK"
         const val INK_MODE = "WP_INK_MODE"

@@ -16,6 +16,8 @@ sealed class Panel {
         data class Event(val title: String, val begin: Long, val end: Long, val allDay: Boolean, val color: Int, val location: String)
     }
     data class NewTool(val toolId: Long, val name: String, val description: String, val url: String) : Panel()
+    /** Something to do on the phone: a button, and run at once when it's simple and the user allows it. */
+    data class Action(val action: PhoneAction) : Panel()
 }
 
 object Panels {
@@ -33,6 +35,7 @@ object Panels {
             }
         })
         is Panel.NewTool -> JSONObject().put("type", "tool").put("id", p.toolId).put("name", p.name).put("description", p.description).put("url", p.url)
+        is Panel.Action -> p.action.encode().put("type", "action")
     }
 
     fun decode(json: String?): List<Panel> {
@@ -51,6 +54,7 @@ object Panels {
                 Panel.Agenda.Event(it.optString("title"), it.optLong("begin"), it.optLong("end"), it.optBoolean("allDay"), it.optInt("color"), it.optString("location"))
             })
             "tool" -> Panel.NewTool(o.getLong("id"), o.optString("name"), o.optString("description"), o.optString("url"))
+            "action" -> PhoneAction.decode(o)?.let { Panel.Action(it) }
             else -> null
         }
     }.getOrNull()
@@ -67,7 +71,7 @@ object Panels {
                 Panel.Agenda.Event(it.optString("title"), it.optLong("begin_ms"), it.optLong("end_ms"), it.optBoolean("all_day"), it.optInt("color"), it.optString("location"))
             })
             Tools.CREATE_TOOL -> if (o.has("tool_id")) Panel.NewTool(o.getLong("tool_id"), o.optString("name"), o.optString("description"), o.optString("url")) else null
-            else -> null
+            else -> PhoneAction.decode(o.optJSONObject("action"))?.let { Panel.Action(it) }
         }
     }.getOrNull()
 }

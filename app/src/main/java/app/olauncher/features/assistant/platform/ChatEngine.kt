@@ -58,6 +58,10 @@ class ChatEngine(
     }
 
     /** Conversations currently waiting for or streaming a reply. */
+    /** Simple phone actions of a finished answer, for the chat on screen to run (dropped when none is showing). */
+    private val _actions = MutableSharedFlow<Pair<Long, List<app.olauncher.features.assistant.domain.PhoneAction>>>(extraBufferCapacity = 4)
+    val actions: SharedFlow<Pair<Long, List<app.olauncher.features.assistant.domain.PhoneAction>>> = _actions
+
     private val _busy = MutableStateFlow<Set<Long>>(emptySet())
     val busy: StateFlow<Set<Long>> = _busy
 
@@ -253,6 +257,8 @@ class ChatEngine(
             if (pluginSources.isNotEmpty()) repo.setSources(msgId, pluginSources)
             map?.let { repo.setMap(msgId, Tools.encodeMap(it)) }
             if (panels.isNotEmpty()) repo.setPanels(msgId, app.olauncher.features.assistant.domain.Panels.encode(panels))
+            if (prefs.phoneActionsAuto) panels.filterIsInstance<app.olauncher.features.assistant.domain.Panel.Action>()
+                .map { it.action }.filter { it.simple }.takeIf { it.isNotEmpty() }?.let { _actions.tryEmit(conversationId to it) }
             if (prefs.useAboutMe && prefs.learnFromChats && lastUser != null && Memories.mentionsSelf(question)) learnLater(conversationId)
         } catch (e: Throwable) {
             val stopped = e is kotlinx.coroutines.CancellationException || jobs[conversationId] == null

@@ -32,7 +32,10 @@ object Tools {
         .put("properties", JSONObject().apply { props.forEach { (name, type, desc) -> put(name, JSONObject().put("type", type).put("description", desc)) } })
         .put("required", JSONArray(required))
 
-    val ALL = listOf(
+    /** Everything offered to the model: the tools below and the phone actions. */
+    val ALL: List<ToolSpec> get() = BASE + PhoneActions.ALL
+
+    private val BASE = listOf(
         ToolSpec(LOCATION, "The user's current location (from the phone): coordinates and address.", schema()),
         ToolSpec(PLACES, "Find places (cafés, pharmacies, supermarkets, gyms, a named shop or address…) near the user or near a " +
             "given place, sorted by distance, with walking time and a maps link.",
@@ -97,7 +100,8 @@ object Tools {
         "paste map or directions links; weather and calendar results also appear as cards, so keep your text short. " +
         "You have a long-term memory about the user: when they ask you to remember something, call remember and confirm briefly. " +
         "For to-dos, work out whether the user means one task with steps, several tasks, or several tasks with steps, and call " +
-        "add_reminder once per task. If the user keeps needing something a public API could answer, you may propose a tool with create_tool."
+        "add_reminder once per task. If the user keeps needing something a public API could answer, you may propose a tool with create_tool. " +
+        PhoneActions.GUIDE
 
     /** What each call is shown as while it runs. */
     fun status(name: String, args: JSONObject): String = when (name) {
@@ -111,7 +115,7 @@ object Tools {
         CALENDAR -> "Checking your calendar…"
         READ_PAGE -> "Reading the page…"
         CREATE_TOOL -> "Drafting a new tool…"
-        else -> "Using $name…"
+        else -> PhoneActions.status(name, args) ?: "Using $name…"
     }
 
     /** Questions the tools answer better than a web search (so the search step is skipped). */
@@ -121,7 +125,7 @@ object Tools {
         RegexOption.IGNORE_CASE,
     )
 
-    fun wantsTools(text: String) = TOOL_INTENT.containsMatchIn(text)
+    fun wantsTools(text: String) = TOOL_INTENT.containsMatchIn(text) || PhoneActions.wantsAction(text)
 
     /** About where the user is right now ("nearest…", "how far from here", "weather here"). */
     private val HERE = Regex(

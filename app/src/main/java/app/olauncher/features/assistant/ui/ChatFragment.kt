@@ -33,6 +33,7 @@ import app.olauncher.core.waypoint
 import app.olauncher.features.assistant.data.Message
 import app.olauncher.helper.showToast
 import kotlinx.coroutines.flow.filter
+import app.olauncher.features.assistant.domain.PhoneAction.Kind as ActionKind
 import kotlinx.coroutines.launch
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -193,6 +194,8 @@ class ChatFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { engine.busy.collect { busy = conversationId in it; updateSend(); list.adapter?.notifyDataSetChanged() } }
                 launch { engine.status.collect { status = it[conversationId]; list.adapter?.notifyDataSetChanged() } }
+                // simple phone actions of the answer just finished (open an app, a timer…): run while the chat is on screen
+                launch { engine.actions.filter { it.first == conversationId }.collect { (_, actions) -> actions.forEach { runAction(it, quiet = true) } } }
                 commands = container.chats.commands()
                 reload()
                 engine.changes.filter { it == conversationId }.collect { reload() }
@@ -415,6 +418,22 @@ class ChatFragment : Fragment() {
                     runCatching { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("content://com.android.calendar/time/${System.currentTimeMillis()}"))) }
                 }
             }
+            is app.olauncher.features.assistant.domain.Panel.Action -> card().apply {
+                val a = p.action
+                addView(style.caption(getString(if (a.simple) R.string.wp_action_on_phone else R.string.wp_action_draft)).apply { setTextColor(0xFFD71921.toInt()) })
+                addView(TextView(ctx, null, 0, R.style.TextMedium).apply { text = actionTitle(a); setTextColor(style.ink); setPadding(0, style.dp(6), 0, 0) })
+                actionDetail(a).takeIf { it.isNotBlank() }?.let { d ->
+                    addView(TextView(ctx, null, 0, R.style.TextSmall).apply { text = d; setTextColor(style.ink); textSize = 14f; maxLines = 6; setPadding(0, style.dp(2), 0, 0) })
+                }
+                addView(TextView(ctx, null, 0, R.style.TextSmall).apply {
+                    text = actionButton(a); textSize = 14f; gravity = Gravity.CENTER
+                    setTextColor(0xFFFFFFFF.toInt())
+                    background = style.rounded(0xFFD71921.toInt(), 100)
+                    setPadding(style.dp(18), style.dp(8), style.dp(18), style.dp(8))
+                    contentDescription = actionButton(a) + ", " + actionTitle(a)
+                    setOnClickListener { runAction(a, quiet = false) }
+                }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = style.dp(10) })
+            }
             is app.olauncher.features.assistant.domain.Panel.NewTool -> card().apply {
                 addView(style.caption(getString(R.string.wp_panel_new_tool)).apply { setTextColor(0xFFD71921.toInt()) })
                 addView(TextView(ctx, null, 0, R.style.TextMedium).apply { text = "my_" + p.name; setTextColor(style.ink); setPadding(0, style.dp(6), 0, 0) })
@@ -443,6 +462,71 @@ class ChatFragment : Fragment() {
                 addView(buttons); addView(state.apply { setPadding(0, style.dp(8), 0, 0) })
             }
         }
+    }
+
+    // ---- phone actions
+
+    private fun runAction(a: app.olauncher.features.assistant.domain.PhoneAction, quiet: Boolean) {
+        val ctx = context ?: return
+        val ok = app.olauncher.features.assistant.platform.PhoneActionLauncher.run(requireActivity(), a)
+        when {
+            !ok -> ctx.showToast(getString(R.string.wp_action_failed))
+            a.kind == app.olauncher.features.assistant.domain.PhoneAction.Kind.TIMER || a.kind == app.olauncher.features.assistant.domain.PhoneAction.Kind.ALARM ->
+                ctx.showToast(actionTitle(a)) // set without opening the clock app: say so
+            !quiet && a.kind == app.olauncher.features.assistant.domain.PhoneAction.Kind.FLASHLIGHT -> ctx.showToast(actionTitle(a))
+        }
+    }
+
+    private fun actionTitle(a: app.olauncher.features.assistant.domain.PhoneAction): String {
+        return when (a.kind) {
+            ActionKind.OPEN_APP -> getString(R.string.wp_action_open_app_title, a.arg("label").ifBlank { a.arg("app") })
+            ActionKind.TIMER -> getString(R.string.wp_action_timer_title, durationText(a.arg("seconds").toLongOrNull() ?: 0)) +
+                a.arg("label").takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+            ActionKind.ALARM -> getString(R.string.wp_action_alarm_title, alarmTime(a)) + a.arg("label").takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+            ActionKind.NAVIGATE -> getString(R.string.wp_action_navigate_title, a.arg("destination"))
+            ActionKind.SETTINGS -> getString(R.string.wp_action_settings_title, a.arg("page").replace('_', ' '))
+            ActionKind.FLASHLIGHT -> getString(if (a.arg("on").toBoolean()) R.string.wp_action_flash_on else R.string.wp_action_flash_off)
+            ActionKind.CALL -> getString(R.string.wp_action_call_title, a.arg("number"))
+            ActionKind.TEXT -> if (a.arg("number").isBlank()) getString(R.string.wp_action_text_title_anyone) else getString(R.string.wp_action_text_title, a.arg("number"))
+            ActionKind.EMAIL -> if (a.arg("to").isBlank()) getString(R.string.wp_action_email_title_anyone) else getString(R.string.wp_action_email_title, a.arg("to"))
+        }
+    }
+
+    private fun actionDetail(a: app.olauncher.features.assistant.domain.PhoneAction): String {
+        return when (a.kind) {
+            ActionKind.ALARM -> a.arg("days").split(',').mapNotNull { it.trim().toIntOrNull() }.takeIf { it.isNotEmpty() }?.joinToString(" ") { d ->
+                java.time.DayOfWeek.of(if (d == 1) 7 else d - 1).getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())
+            }.orEmpty()
+            ActionKind.NAVIGATE -> getString(when (a.arg("mode")) { "walk" -> R.string.wp_action_mode_walk; "cycle" -> R.string.wp_action_mode_cycle; "transit" -> R.string.wp_action_mode_transit; else -> R.string.wp_action_mode_drive })
+            ActionKind.TEXT -> a.arg("message")
+            ActionKind.EMAIL -> listOf(a.arg("subject"), a.arg("body")).filter { it.isNotBlank() }.joinToString("\n\n")
+            else -> ""
+        }
+    }
+
+    private fun actionButton(a: app.olauncher.features.assistant.domain.PhoneAction): String {
+        return getString(when (a.kind) {
+            ActionKind.OPEN_APP, ActionKind.SETTINGS -> R.string.wp_action_btn_open
+            ActionKind.TIMER -> R.string.wp_action_btn_timer
+            ActionKind.ALARM -> R.string.wp_action_btn_alarm
+            ActionKind.NAVIGATE -> R.string.wp_action_btn_navigate
+            ActionKind.FLASHLIGHT -> if (a.arg("on").toBoolean()) R.string.wp_action_btn_flash_on else R.string.wp_action_btn_flash_off
+            ActionKind.CALL -> R.string.wp_action_btn_call
+            ActionKind.TEXT, ActionKind.EMAIL -> R.string.wp_action_btn_draft
+        })
+    }
+
+    private fun durationText(seconds: Long): String {
+        val h = seconds / 3600; val m = (seconds % 3600) / 60; val s = seconds % 60
+        return listOfNotNull(h.takeIf { it > 0 }?.let { "$it h" }, m.takeIf { it > 0 }?.let { "$it min" }, s.takeIf { it > 0 }?.let { "$it s" })
+            .joinToString(" ").ifBlank { "0 s" }
+    }
+
+    private fun alarmTime(a: app.olauncher.features.assistant.domain.PhoneAction): String {
+        val c = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, a.arg("hour").toIntOrNull() ?: 0); set(java.util.Calendar.MINUTE, a.arg("minutes").toIntOrNull() ?: 0)
+        }
+        return android.text.format.DateFormat.getTimeFormat(requireContext()).format(c.time)
     }
 
     private fun openPlace(p: app.olauncher.features.assistant.domain.Tools.Pin) {

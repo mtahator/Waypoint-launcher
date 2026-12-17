@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+### Added
+- **Phone actions in Wayfinder**: open an app, set a timer or alarm, start directions, open a Settings page,
+  turn the flashlight on or off, and draft a call, text or email. Each action leaves a button under the
+  answer; simple ones run straight away while the chat is on screen (*Do simple phone actions right away*,
+  in Wayfinder → Tools). Calls, texts and emails only ever open as drafts the user sends. No new permissions.
 ### Changed
 - **Settings reorganised** so every option has one home and a visible row. The main page is a short hub
   grouped by what it changes: *Home screen*, *Look and feel*, *App list*, *Wayfinder and tools*, *Privacy

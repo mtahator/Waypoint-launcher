@@ -39,7 +39,12 @@ interface ToolHost {
  * Runs the assistant's tool calls on the phone. Results are short JSON the model reads; errors come back as
  * `{"error": …}` so the model can explain or try another way instead of the chat failing.
  */
-class ToolRunner(private val context: Context, private val host: ToolHost) {
+class ToolRunner(
+    private val context: Context,
+    private val host: ToolHost,
+    /** Whether simple phone actions run without a tap (the user's setting). */
+    private val autoRun: () -> Boolean = { true },
+) {
 
     suspend fun run(call: ToolCall): String = runCatching {
         val args = runCatching { JSONObject(call.arguments) }.getOrDefault(JSONObject())
@@ -55,7 +60,11 @@ class ToolRunner(private val context: Context, private val host: ToolHost) {
             Tools.CALENDAR -> calendar(args.optString("date").takeIf { it.isNotBlank() }, args.optInt("days", 1).coerceIn(1, 14))
             Tools.READ_PAGE -> readPage(args.optString("url"))
             Tools.CREATE_TOOL -> createTool(args)
-            else -> if (call.name.startsWith(app.olauncher.features.assistant.domain.CustomTool.PREFIX)) custom(call.name, args) else error("Unknown tool ${call.name}")
+            else -> when {
+                app.olauncher.features.assistant.domain.PhoneActions.isAction(call.name) -> phoneAction(call.name, args)
+                call.name.startsWith(app.olauncher.features.assistant.domain.CustomTool.PREFIX) -> custom(call.name, args)
+                else -> error("Unknown tool ${call.name}")
+            }
         }
     }.getOrElse { e -> JSONObject().put("error", e.message ?: e.javaClass.simpleName).toString() }
 
@@ -191,6 +200,40 @@ class ToolRunner(private val context: Context, private val host: ToolHost) {
                 }))
         }
         return out.toString()
+    }
+
+    // ---- phone actions
+
+    /**
+     * Checks an action and prepares it; the chat shows it as a button (and runs simple ones when the user
+     * allows it). Only the flashlight is switched here, since it opens nothing.
+     */
+    private suspend fun phoneAction(name: String, args: JSONObject): String {
+        var action = app.olauncher.features.assistant.domain.PhoneActions.parse(name, args).getOrThrow()
+        if (action.kind == app.olauncher.features.assistant.domain.PhoneAction.Kind.OPEN_APP) {
+            val apps = withContext(Dispatchers.IO) { PhoneActionLauncher.installedApps(context) }
+            val app = app.olauncher.features.assistant.domain.PhoneActions.matchApp(action.arg("app"), apps)
+                ?: error("No app called \"${action.arg("app")}\" is installed." +
+                    app.olauncher.features.assistant.domain.PhoneActions.similarApps(action.arg("app"), apps).takeIf { it.isNotEmpty() }
+                        ?.let { " Similar names: ${it.joinToString()}." }.orEmpty())
+            action = action.copy(args = action.args + mapOf("package" to app.packageName, "label" to app.label))
+        }
+        if (!PhoneActionLauncher.canRun(context, action)) error(when (action.kind) {
+            app.olauncher.features.assistant.domain.PhoneAction.Kind.FLASHLIGHT -> "This phone has no flashlight"
+            else -> "No app on this phone can do that"
+        })
+        if (action.kind == app.olauncher.features.assistant.domain.PhoneAction.Kind.FLASHLIGHT) {
+            val on = action.arg("on").toBoolean()
+            if (!PhoneActionLauncher.setFlashlight(context, on)) error("The flashlight is busy (the camera may be in use)")
+            return JSONObject().put("result", "The flashlight is ${if (on) "on" else "off"}.").toString()
+        }
+        val note = when {
+            !action.simple -> "Ready as a draft: a button under your answer opens it, and the user presses Call or Send there themselves."
+            autoRun() -> "Done as soon as your answer is shown (a button under it does it again)."
+            else -> "A button under your answer does it when the user taps it."
+        }
+        return JSONObject().put("action", action.encode()).put("result", note)
+            .apply { if (action.kind == app.olauncher.features.assistant.domain.PhoneAction.Kind.OPEN_APP) put("app", action.arg("label")) }.toString()
     }
 
     // ---- calendar, web pages, tools the assistant makes

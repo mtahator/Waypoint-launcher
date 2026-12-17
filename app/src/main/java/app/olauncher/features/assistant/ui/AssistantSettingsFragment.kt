@@ -173,6 +173,7 @@ class AssistantSettingsFragment : WpPageFragment() {
                 toggle(getString(R.string.wp_tools_enabled), prefs.toolsEnabled, getString(R.string.wp_tools_hint)) {
                     prefs.toolsEnabled = it; container.chatEngine.resetToolSupport()
                 }
+                toggle(getString(R.string.wp_actions_auto), prefs.phoneActionsAuto, getString(R.string.wp_actions_auto_hint)) { prefs.phoneActionsAuto = it }
                 val located = androidx.core.content.ContextCompat.checkSelfPermission(requireContext(), android.Manifest.permission.ACCESS_FINE_LOCATION) ==
                     android.content.pm.PackageManager.PERMISSION_GRANTED || androidx.core.content.ContextCompat.checkSelfPermission(requireContext(),
                     android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED

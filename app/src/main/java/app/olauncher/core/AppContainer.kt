@@ -50,7 +50,7 @@ class AppContainer(context: Context) {
                 chatEngine.memoryEdited()
                 return "Saved to memory under $tagged"
             }
-        })) }
+        }, autoRun = { prefs.phoneActionsAuto })) }
     val space: SpaceEngine by lazy {
         SpaceEngine(app, prefs, apiKeys, chatEngine, NotesRepository(app, dispatchers.io), scope, dispatchers.io)
     }

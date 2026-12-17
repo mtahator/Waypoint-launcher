@@ -464,7 +464,7 @@
     <string name="wp_command_add_example">Add</string>
     <string name="wp_tools">Tools</string>
     <string name="wp_tools_enabled">Let the assistant use tools</string>
-    <string name="wp_tools_hint">Your location, places nearby, distance and travel time, weather, reminders and your Space notes</string>
+    <string name="wp_tools_hint">Your location, places nearby, distance and travel time, weather, reminders, your Space notes, and phone actions: open apps, timers, alarms, directions, the flashlight, and drafts of calls, texts and emails</string>
     <string name="wp_tools_location">Location</string>
     <string name="wp_tools_location_on">Allowed</string>
     <string name="wp_tools_location_off">Allow</string>
@@ -737,4 +737,35 @@
     <string name="wp_taps">Taps</string>
     <string name="wp_double_tap_hint">Double tap an empty part of Home to lock the phone. Uses Waypoint\'s accessibility service for the lock action only.</string>
     <string name="wp_open_accessibility_settings">Accessibility settings</string>
+
+    <!-- Wayfinder phone actions -->
+    <string name="wp_actions_auto">Do simple phone actions right away</string>
+    <string name="wp_actions_auto_hint">Opening apps and Settings pages, timers, alarms and directions happen as soon as the answer appears. Calls, texts and emails are always drafts you send yourself.</string>
+    <string name="wp_action_on_phone">On your phone</string>
+    <string name="wp_action_draft">Draft · you send it</string>
+    <string name="wp_action_failed">No app on this phone could do that</string>
+    <string name="wp_action_open_app_title">Open %1$s</string>
+    <string name="wp_action_timer_title">Timer for %1$s</string>
+    <string name="wp_action_alarm_title">Alarm at %1$s</string>
+    <string name="wp_action_navigate_title">Directions to %1$s</string>
+    <string name="wp_action_settings_title">Settings: %1$s</string>
+    <string name="wp_action_flash_on">Flashlight on</string>
+    <string name="wp_action_flash_off">Flashlight off</string>
+    <string name="wp_action_call_title">Call %1$s</string>
+    <string name="wp_action_text_title">Text to %1$s</string>
+    <string name="wp_action_text_title_anyone">Text message</string>
+    <string name="wp_action_email_title">Email to %1$s</string>
+    <string name="wp_action_email_title_anyone">Email</string>
+    <string name="wp_action_mode_drive">By car</string>
+    <string name="wp_action_mode_walk">On foot</string>
+    <string name="wp_action_mode_cycle">By bike</string>
+    <string name="wp_action_mode_transit">By public transport</string>
+    <string name="wp_action_btn_open">Open</string>
+    <string name="wp_action_btn_timer">Start timer</string>
+    <string name="wp_action_btn_alarm">Set alarm</string>
+    <string name="wp_action_btn_navigate">Start directions</string>
+    <string name="wp_action_btn_flash_on">Turn on</string>
+    <string name="wp_action_btn_flash_off">Turn off</string>
+    <string name="wp_action_btn_call">Open dialer</string>
+    <string name="wp_action_btn_draft">Open draft</string>
 </resources>
