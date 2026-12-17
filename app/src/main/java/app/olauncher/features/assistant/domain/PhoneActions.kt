@@ -82,24 +82,29 @@ object PhoneActions {
                 .put("description", "Which page; this_app is Waypoint's own app info")), "page")),
         ToolSpec(PhoneAction.Kind.FLASHLIGHT.tool, "Turn the phone's flashlight (torch) on or off.",
             schema(props("on" to JSONObject().put("type", "boolean").put("description", "true to turn it on, false to turn it off")), "on")),
-        ToolSpec(PhoneAction.Kind.CALL.tool, "Open the dialer with a phone number filled in; the user presses Call. Needs a number: " +
-            "if the user only gives a name, look for the number in memory or ask for it.",
-            schema(props("number" to str("Phone number, e.g. +44 20 7946 0000")), "number")),
+        ToolSpec(PhoneAction.Kind.CALL.tool, "Open the dialer with a number filled in; the user presses Call. Give either a number " +
+            "or a contact name (looked up in the phone's contacts).",
+            schema(props(
+                "number" to str("Phone number, e.g. +44 20 7946 0000"),
+                "contact" to str("Or a name from the user's contacts, e.g. \"Sara\", \"mom\""),
+            ))),
         ToolSpec(PhoneAction.Kind.TEXT.tool, "Write a text message (SMS) as a draft in the messaging app; the user presses Send.",
             schema(props(
                 "message" to str("The message text, written as the user would send it"),
-                "number" to str("Recipient's phone number; omit to let the user pick the contact"),
+                "number" to str("Recipient's phone number"),
+                "contact" to str("Or the recipient's name from the user's contacts; omit both to let the user pick"),
             ), "message")),
         ToolSpec(PhoneAction.Kind.EMAIL.tool, "Write an email as a draft in the email app; the user presses Send.",
             schema(props(
                 "to" to str("Recipient address; omit to let the user choose"),
+                "contact" to str("Or the recipient's name from the user's contacts"),
                 "subject" to str("Subject line"),
                 "body" to str("The email text"),
             ))),
     )
 
     const val GUIDE = "You can act on the phone: open apps, set timers and alarms, start directions, open a Settings page, " +
-        "turn the flashlight on or off, and draft calls, texts and emails. When the user asks you to do one of these, call the " +
+        "turn the flashlight on or off, and draft calls, texts and emails (to a number, an address, or a contact by name). When the user asks you to do one of these, call the " +
         "tool instead of explaining how. Calls, texts and emails only open as drafts: say that the user still presses Call or Send. " +
         "A button for each action appears under your answer, so keep the reply to one short line."
 
@@ -154,22 +159,38 @@ object PhoneActions {
             )
             PhoneAction.Kind.SETTINGS -> mapOf("page" to (settingsPage(s("page")) ?: error("Unknown settings page; use one of ${SETTINGS_PAGES.joinToString()}")))
             PhoneAction.Kind.FLASHLIGHT -> mapOf("on" to (if (a.has("on")) a.optBoolean("on") else error("Say on or off")).toString())
-            PhoneAction.Kind.CALL -> mapOf("number" to (cleanNumber(s("number")) ?: error("That isn't a phone number. Ask the user for the number.")))
+            PhoneAction.Kind.CALL -> {
+                val (number, contact) = numberOrContact(s("number"), s("contact"))
+                require(number.isNotEmpty() || contact.isNotEmpty()) { "Give a phone number or a contact name" }
+                mapOf("number" to number, "contact" to contact)
+            }
             PhoneAction.Kind.TEXT -> {
-                val number = s("number").takeIf { it.isNotBlank() }?.let { cleanNumber(it) ?: error("That isn't a phone number. Ask the user for the number, or leave it out.") }
-                mapOf("number" to number.orEmpty(), "message" to s("message").ifBlank { error("Write the message text") })
+                val (number, contact) = numberOrContact(s("number"), s("contact"))
+                mapOf("number" to number, "contact" to contact, "message" to s("message").ifBlank { error("Write the message text") })
             }
             PhoneAction.Kind.EMAIL -> {
-                val to = s("to")
+                // a name in "to" (no @) is a contact to look up
+                val to = s("to").takeIf { it.contains('@') }.orEmpty()
+                val contact = s("contact").ifBlank { s("to").takeIf { !it.contains('@') }.orEmpty() }
                 require(to.isBlank() || EMAIL.matches(to)) { "That isn't an email address" }
                 require(s("subject").isNotBlank() || s("body").isNotBlank()) { "Write a subject or a body" }
-                mapOf("to" to to, "subject" to s("subject"), "body" to s("body"))
+                mapOf("to" to to, "contact" to contact, "subject" to s("subject"), "body" to s("body"))
             }
         }
         PhoneAction(kind, args)
     }
 
     // ---- values
+
+    /**
+     * A number, or a contact name to look up. Models often put a name in "number" ("call mom"): with no digits
+     * it's taken as the contact. Digits that don't make a number are an error, never guessed.
+     */
+    private fun numberOrContact(number: String, contact: String): Pair<String, String> = when {
+        number.isBlank() -> "" to contact
+        number.none { it.isDigit() } -> "" to contact.ifBlank { number }
+        else -> (cleanNumber(number) ?: error("That isn't a phone number. Ask the user for the number, or give a contact name.")) to ""
+    }
 
     private val EMAIL = Regex("""[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+""")
 

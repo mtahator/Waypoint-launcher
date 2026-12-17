@@ -768,4 +768,11 @@
     <string name="wp_action_btn_flash_off">Turn off</string>
     <string name="wp_action_btn_call">Open dialer</string>
     <string name="wp_action_btn_draft">Open draft</string>
+    <string name="wp_tools_contacts">Contacts</string>
+    <string name="wp_tools_contacts_hint">For “call mom” or “text Sara”. Only the names, numbers and addresses that match are sent to your provider, and only when you ask.</string>
+    <string name="wp_access_contacts_title">Contacts</string>
+    <string name="wp_access_contacts_text">Allow Wayfinder to look up numbers and email addresses by name. Only the contacts that match go to your provider.</string>
+    <string name="wp_access_allow">Allow</string>
+    <string name="wp_access_ask_again">Ask again</string>
+    <string name="wp_access_contacts_denied">Without contacts, give the number or address instead</string>
 </resources>

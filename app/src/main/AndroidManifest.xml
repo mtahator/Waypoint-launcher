@@ -19,6 +19,8 @@
     <!-- only to switch on a calendar that is not syncing to the phone (SYNC_EVENTS / VISIBLE) -->
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Wayfinder: "call mom", "text Sara": finds the number by name, asked for only when the user allows it -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

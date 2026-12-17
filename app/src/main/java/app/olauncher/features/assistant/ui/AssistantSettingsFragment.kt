@@ -182,6 +182,12 @@ class AssistantSettingsFragment : WpPageFragment() {
                     if (!located) locationPermission.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
                     else startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", requireContext().packageName, null)))
                 }
+                val contacts = app.olauncher.features.assistant.platform.ContactsSource.hasPermission(requireContext())
+                row(getString(R.string.wp_tools_contacts), getString(if (contacts) R.string.wp_tools_location_on else R.string.wp_tools_location_off),
+                    getString(R.string.wp_tools_contacts_hint)) {
+                    if (!contacts) locationPermission.launch(arrayOf(android.Manifest.permission.READ_CONTACTS))
+                    else startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", requireContext().packageName, null)))
+                }
                 if (prefs.toolsUnsupported.isNotEmpty() && prefs.toolsUnsupported == prefs.apiBaseUrl.trim() + "|" + prefs.apiModel.trim()) {
                     row(getString(R.string.wp_tools_unsupported), getString(R.string.wp_tools_retry)) { container.chatEngine.resetToolSupport(); rebuild() }
                 }

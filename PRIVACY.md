@@ -19,6 +19,11 @@
   *Cloud* speech to text is audio sent to your provider. The optional *AI title & summary* sends the
   transcript text to your chat API; turn it off to keep Space fully local. *About you* is sent with
   conversations only while its toggle is on.
+- **Contacts** (Wayfinder, off until you allow it): only when you ask to call, text or email someone by
+  name, or ask for someone's details, Waypoint looks them up on the phone and sends **only the contacts
+  that match** (name, numbers, email addresses) to your chat API. Your address book is never uploaded,
+  cached or stored. Calls, texts and emails only open as drafts you send yourself. Revoke the permission
+  in Android settings at any time.
 - **No analytics, no ads, no crash-reporting SDKs.**
 - **Notification capture** is off by default. When you enable it, Waypoint reads the title and text of
   notifications **only from the apps you select**, extracts amount / currency / merchant / direction /

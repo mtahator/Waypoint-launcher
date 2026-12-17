@@ -434,6 +434,23 @@ class ChatFragment : Fragment() {
                     setOnClickListener { runAction(a, quiet = false) }
                 }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = style.dp(10) })
             }
+            is app.olauncher.features.assistant.domain.Panel.Access -> card().apply {
+                addView(style.caption(getString(R.string.wp_access_contacts_title)).apply { setTextColor(0xFFD71921.toInt()) })
+                addView(TextView(ctx, null, 0, R.style.TextSmall).apply {
+                    text = getString(R.string.wp_access_contacts_text); setTextColor(style.ink); textSize = 14f; setPadding(0, style.dp(6), 0, 0)
+                })
+                val granted = app.olauncher.features.assistant.platform.ContactsSource.hasPermission(ctx)
+                addView(TextView(ctx, null, 0, R.style.TextSmall).apply {
+                    text = getString(if (granted) R.string.wp_access_ask_again else R.string.wp_access_allow); textSize = 14f; gravity = Gravity.CENTER
+                    setTextColor(0xFFFFFFFF.toInt())
+                    background = style.rounded(0xFFD71921.toInt(), 100)
+                    setPadding(style.dp(18), style.dp(8), style.dp(18), style.dp(8))
+                    setOnClickListener {
+                        if (app.olauncher.features.assistant.platform.ContactsSource.hasPermission(ctx)) container.chatEngine.retry(conversationId)
+                        else contactsPermission.launch(android.Manifest.permission.READ_CONTACTS)
+                    }
+                }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = style.dp(10) })
+            }
             is app.olauncher.features.assistant.domain.Panel.NewTool -> card().apply {
                 addView(style.caption(getString(R.string.wp_panel_new_tool)).apply { setTextColor(0xFFD71921.toInt()) })
                 addView(TextView(ctx, null, 0, R.style.TextMedium).apply { text = "my_" + p.name; setTextColor(style.ink); setPadding(0, style.dp(6), 0, 0) })
@@ -466,6 +483,12 @@ class ChatFragment : Fragment() {
 
     // ---- phone actions
 
+    /** Allowed from the card under an answer: answer again, now with the contacts. */
+    private val contactsPermission = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) container.chatEngine.retry(conversationId)
+        else context?.showToast(getString(R.string.wp_access_contacts_denied))
+    }
+
     private fun runAction(a: app.olauncher.features.assistant.domain.PhoneAction, quiet: Boolean) {
         val ctx = context ?: return
         val ok = app.olauncher.features.assistant.platform.PhoneActionLauncher.run(requireActivity(), a)
@@ -486,9 +509,9 @@ class ChatFragment : Fragment() {
             ActionKind.NAVIGATE -> getString(R.string.wp_action_navigate_title, a.arg("destination"))
             ActionKind.SETTINGS -> getString(R.string.wp_action_settings_title, a.arg("page").replace('_', ' '))
             ActionKind.FLASHLIGHT -> getString(if (a.arg("on").toBoolean()) R.string.wp_action_flash_on else R.string.wp_action_flash_off)
-            ActionKind.CALL -> getString(R.string.wp_action_call_title, a.arg("number"))
-            ActionKind.TEXT -> if (a.arg("number").isBlank()) getString(R.string.wp_action_text_title_anyone) else getString(R.string.wp_action_text_title, a.arg("number"))
-            ActionKind.EMAIL -> if (a.arg("to").isBlank()) getString(R.string.wp_action_email_title_anyone) else getString(R.string.wp_action_email_title, a.arg("to"))
+            ActionKind.CALL -> getString(R.string.wp_action_call_title, a.arg("name").ifBlank { a.arg("number") })
+            ActionKind.TEXT -> a.arg("name").ifBlank { a.arg("number") }.let { if (it.isBlank()) getString(R.string.wp_action_text_title_anyone) else getString(R.string.wp_action_text_title, it) }
+            ActionKind.EMAIL -> a.arg("name").ifBlank { a.arg("to") }.let { if (it.isBlank()) getString(R.string.wp_action_email_title_anyone) else getString(R.string.wp_action_email_title, it) }
         }
     }
 
@@ -498,8 +521,10 @@ class ChatFragment : Fragment() {
                 java.time.DayOfWeek.of(if (d == 1) 7 else d - 1).getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())
             }.orEmpty()
             ActionKind.NAVIGATE -> getString(when (a.arg("mode")) { "walk" -> R.string.wp_action_mode_walk; "cycle" -> R.string.wp_action_mode_cycle; "transit" -> R.string.wp_action_mode_transit; else -> R.string.wp_action_mode_drive })
-            ActionKind.TEXT -> a.arg("message")
-            ActionKind.EMAIL -> listOf(a.arg("subject"), a.arg("body")).filter { it.isNotBlank() }.joinToString("\n\n")
+            ActionKind.CALL -> a.arg("number").takeIf { a.arg("name").isNotBlank() }.orEmpty()
+            ActionKind.TEXT -> listOfNotNull(a.arg("number").takeIf { a.arg("name").isNotBlank() }, a.arg("message")).joinToString("\n")
+            ActionKind.EMAIL -> listOfNotNull(a.arg("to").takeIf { a.arg("name").isNotBlank() }, a.arg("subject").ifBlank { null }, a.arg("body").ifBlank { null })
+                .joinToString("\n\n")
             else -> ""
         }
     }

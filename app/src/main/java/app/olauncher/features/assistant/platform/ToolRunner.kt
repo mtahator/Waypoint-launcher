@@ -8,6 +8,9 @@ import android.location.Location
 import android.location.LocationManager
 import android.os.Build
 import androidx.core.content.ContextCompat
+import app.olauncher.features.assistant.domain.Contact
+import app.olauncher.features.assistant.domain.Contacts
+import app.olauncher.features.assistant.domain.PhoneAction
 import app.olauncher.features.assistant.domain.ToolCall
 import app.olauncher.features.assistant.domain.Tools
 import kotlinx.coroutines.Dispatchers
@@ -62,11 +65,17 @@ class ToolRunner(
             Tools.CREATE_TOOL -> createTool(args)
             else -> when {
                 app.olauncher.features.assistant.domain.PhoneActions.isAction(call.name) -> phoneAction(call.name, args)
+                call.name == app.olauncher.features.assistant.domain.Contacts.TOOL -> findContact(args.optString("name"))
                 call.name.startsWith(app.olauncher.features.assistant.domain.CustomTool.PREFIX) -> custom(call.name, args)
                 else -> error("Unknown tool ${call.name}")
             }
         }
-    }.getOrElse { e -> JSONObject().put("error", e.message ?: e.javaClass.simpleName).toString() }
+    }.getOrElse { e ->
+        JSONObject().put("error", e.message ?: e.javaClass.simpleName).apply { if (e is NeedsAccess) put("needs", e.what) }.toString()
+    }
+
+    /** A tool that can't run until the user allows something; the chat offers a button for it. */
+    class NeedsAccess(val what: String, message: String) : Exception(message)
 
     private fun parseDue(s: String): Long = runCatching {
         java.time.LocalDateTime.parse(s.trim().take(16)).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
@@ -218,6 +227,7 @@ class ToolRunner(
                         ?.let { " Similar names: ${it.joinToString()}." }.orEmpty())
             action = action.copy(args = action.args + mapOf("package" to app.packageName, "label" to app.label))
         }
+        if (action.arg("contact").isNotBlank()) action = withContact(action)
         if (!PhoneActionLauncher.canRun(context, action)) error(when (action.kind) {
             app.olauncher.features.assistant.domain.PhoneAction.Kind.FLASHLIGHT -> "This phone has no flashlight"
             else -> "No app on this phone can do that"
@@ -234,6 +244,48 @@ class ToolRunner(
         }
         return JSONObject().put("action", action.encode()).put("result", note)
             .apply { if (action.kind == app.olauncher.features.assistant.domain.PhoneAction.Kind.OPEN_APP) put("app", action.arg("label")) }.toString()
+    }
+
+    // ---- contacts
+
+    private suspend fun contacts(): List<Contact> {
+        if (!ContactsSource.hasPermission(context)) throw NeedsAccess("contacts",
+            "No access to contacts. A button under your answer lets the user allow it; until then ask for the number or address.")
+        return withContext(Dispatchers.IO) { ContactsSource.all(context) }
+    }
+
+    /** One person, or an error naming the people it could be (so the model asks which). */
+    private suspend fun person(name: String): Contact {
+        return when (val m = Contacts.find(name, contacts())) {
+            is Contacts.Match.One -> m.contact
+            is Contacts.Match.Several ->
+                error("Several contacts match \"$name\": ${m.contacts.joinToString { it.name }}. Ask the user which one.")
+            Contacts.Match.None ->
+                error("No contact called \"$name\". Ask the user for the full name as saved, or for the number or address.")
+        }
+    }
+
+    private suspend fun findContact(name: String): String {
+        require(name.isNotBlank()) { "Say whose details to find" }
+        val found = when (val m = Contacts.find(name, contacts())) {
+            is Contacts.Match.One -> listOf(m.contact)
+            is Contacts.Match.Several -> m.contacts
+            Contacts.Match.None -> emptyList()
+        }
+        return JSONObject().put("contacts", Contacts.describe(found))
+            .apply { if (found.isEmpty()) put("note", "No contact called \"$name\"") else if (found.size > 1) put("note", "Several match: ask which one") }
+            .toString()
+    }
+
+    /** Fills in the number or address of the contact the action names. */
+    private suspend fun withContact(action: PhoneAction): PhoneAction {
+        val who = person(action.arg("contact"))
+        val filled = when (action.kind) {
+            PhoneAction.Kind.EMAIL -> mapOf("to" to (Contacts.bestEmail(who)?.value ?: error("${who.name} has no email address saved. Ask the user for it.")))
+            else -> mapOf("number" to (Contacts.bestPhone(who)?.value?.let { app.olauncher.features.assistant.domain.PhoneActions.cleanNumber(it) ?: it }
+                ?: error("${who.name} has no phone number saved. Ask the user for it.")))
+        }
+        return action.copy(args = action.args + filled + mapOf("name" to who.name))
     }
 
     // ---- calendar, web pages, tools the assistant makes

@@ -18,6 +18,8 @@ sealed class Panel {
     data class NewTool(val toolId: Long, val name: String, val description: String, val url: String) : Panel()
     /** Something to do on the phone: a button, and run at once when it's simple and the user allows it. */
     data class Action(val action: PhoneAction) : Panel()
+    /** A tool needed a permission the user hasn't given ("contacts"): a button to allow it and try again. */
+    data class Access(val what: String) : Panel()
 }
 
 object Panels {
@@ -36,6 +38,7 @@ object Panels {
         })
         is Panel.NewTool -> JSONObject().put("type", "tool").put("id", p.toolId).put("name", p.name).put("description", p.description).put("url", p.url)
         is Panel.Action -> p.action.encode().put("type", "action")
+        is Panel.Access -> JSONObject().put("type", "access").put("what", p.what)
     }
 
     fun decode(json: String?): List<Panel> {
@@ -55,6 +58,7 @@ object Panels {
             })
             "tool" -> Panel.NewTool(o.getLong("id"), o.optString("name"), o.optString("description"), o.optString("url"))
             "action" -> PhoneAction.decode(o)?.let { Panel.Action(it) }
+            "access" -> Panel.Access(o.getString("what"))
             else -> null
         }
     }.getOrNull()
@@ -64,7 +68,7 @@ object Panels {
     /** The card for a tool's result (our own JSON), or null. */
     fun fromTool(tool: String, result: String): Panel? = runCatching {
         val o = JSONObject(result)
-        if (o.has("error")) return null
+        if (o.has("error")) return o.optString("needs").takeIf { it.isNotBlank() }?.let { Panel.Access(it) }
         when (tool) {
             Tools.WEATHER -> o.optJSONObject("panel")?.let { decode(it.put("type", "weather")) }
             Tools.CALENDAR -> Panel.Agenda(o.optString("title"), o.optJSONArray("events").objects().map {

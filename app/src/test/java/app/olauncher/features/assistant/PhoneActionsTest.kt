@@ -43,17 +43,23 @@ class PhoneActionsTest {
         val call = parse("call_number", """{"number":"+44 (20) 7946-0000"}""").getOrThrow()
         assertEquals("+442079460000", call.arg("number"))
         assertFalse(call.simple)
-        assertTrue(parse("call_number", """{"number":"Mom"}""").isFailure)
+        // a name where the number goes is a contact to look up; digits that aren't a number stay an error
+        assertEquals("Mom", parse("call_number", """{"number":"Mom"}""").getOrThrow().arg("contact"))
+        assertEquals("Sara", parse("call_number", """{"contact":"Sara"}""").getOrThrow().arg("contact"))
+        assertTrue(parse("call_number", """{}""").isFailure)
+        assertEquals("Sara", parse("write_email", """{"to":"Sara","body":"Hi"}""").getOrThrow().arg("contact"))
+        assertEquals("", parse("write_email", """{"to":"sara@example.com","body":"Hi"}""").getOrThrow().arg("contact"))
         assertTrue(parse("call_number", """{"number":"12"}""").isFailure)
         assertTrue(parse("call_number", """{"number":"12+34"}""").isFailure)
 
         val text = parse("write_text_message", """{"message":"Running late"}""").getOrThrow()
         assertEquals("", text.arg("number")); assertFalse(text.simple)
-        assertTrue(parse("write_text_message", """{"number":"abc","message":"hi"}""").isFailure)
+        assertEquals("abc", parse("write_text_message", """{"number":"abc","message":"hi"}""").getOrThrow().arg("contact"))
+        assertTrue(parse("write_text_message", """{"number":"12","message":"hi"}""").isFailure)
         assertTrue(parse("write_text_message", """{"number":"0712345678"}""").isFailure)
 
         assertFalse(parse("write_email", """{"to":"sara@example.com","subject":"Notes"}""").getOrThrow().simple)
-        assertTrue(parse("write_email", """{"to":"not an address","body":"x"}""").isFailure)
+        assertTrue(parse("write_email", """{"to":"sara@localhost","body":"x"}""").isFailure)
         assertTrue(parse("write_email", """{"to":"sara@example.com"}""").isFailure)
     }
 

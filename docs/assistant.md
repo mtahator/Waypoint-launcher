@@ -121,7 +121,15 @@ running late", "email sara@example.com the notes").
   directions run as soon as the answer finishes, **only while that chat is on screen**. Calls, texts and
   emails never run by themselves.
 - No new permissions: everything goes through ordinary intents (`SET_ALARM` was already declared).
-- Calls and texts need a number: contacts aren't read yet, so the model uses a number from memory or asks.
+- **Contacts by name**: "call mom", "text Sara I'm late", "email Dr Patel the notes". Calls, texts and
+  emails take a `contact` name (a name put in `number` or `to` counts too) and `find_contact` answers
+  "what's Reza's number?". Matching (`Contacts`, tested in `ContactsTest`): exact name or nickname, then
+  family words (mom/mum/مامان, dad/بابا… against how the contact is saved), first name, surname, every word
+  of the query. Several equally good matches are never guessed: the model is told who they are and asks.
+  The number used is the contact's default, else a mobile; the card shows the name and the number.
+- Contacts need `READ_CONTACTS`, asked for only when the user allows it: from *Wayfinder → Tools →
+  Contacts*, or from the **Allow** card the chat shows the first time a contact is needed (allowing it
+  answers again). Only matching contacts are sent to the provider; nothing is cached.
 - Requests that look like actions skip the web-search step, like places and weather do.
 - Code: `PhoneActions` (pure: tool specs, validation, app matching, tested in `PhoneActionsTest`),
   `PhoneActionLauncher` (intents), the `Panel.Action` card in `ChatFragment`.

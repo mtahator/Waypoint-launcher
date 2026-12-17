@@ -33,7 +33,7 @@ object Tools {
         .put("required", JSONArray(required))
 
     /** Everything offered to the model: the tools below and the phone actions. */
-    val ALL: List<ToolSpec> get() = BASE + PhoneActions.ALL
+    val ALL: List<ToolSpec> get() = BASE + PhoneActions.ALL + Contacts.SPEC
 
     private val BASE = listOf(
         ToolSpec(LOCATION, "The user's current location (from the phone): coordinates and address.", schema()),
@@ -115,6 +115,7 @@ object Tools {
         CALENDAR -> "Checking your calendar…"
         READ_PAGE -> "Reading the page…"
         CREATE_TOOL -> "Drafting a new tool…"
+        Contacts.TOOL -> "Looking in your contacts…"
         else -> PhoneActions.status(name, args) ?: "Using $name…"
     }
 
